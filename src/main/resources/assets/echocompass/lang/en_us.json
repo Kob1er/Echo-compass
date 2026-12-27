@@ -2,6 +2,6 @@
   "item.echocompass.echo_compass": "Echo Compass",
   "item.echocompass.echo_compass.tooltip": "Remembers your last death location",
   "message.echocompass.teleported": "Teleported to your last death location!",
-  "message.echocompass.other_dimension": "Your death location is in another dimension.",
-  "message.echocompass.no_death": "You haven't died yet."
+  "message.echocompass.no_death": "You haven't died yet.",
+  "message.echocompass.invalid_dimension": "Could not find the death dimension."
 }
