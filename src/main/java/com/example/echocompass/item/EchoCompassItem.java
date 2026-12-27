@@ -6,6 +6,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -13,6 +16,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -30,28 +34,13 @@ public class EchoCompassItem extends Item {
         ItemStack stack = user.getStackInHand(hand);
 
         if (!world.isClient() && user instanceof ServerPlayerEntity player) {
-            ServerWorld serverWorld = player.getServerWorld();
-            DeathDataState state = DeathDataState.get(serverWorld);
+            ServerWorld currentWorld = player.getServerWorld();
+            DeathDataState state = DeathDataState.get(currentWorld);
             NbtCompound data = state.getDeath(player.getUuid());
 
-            // Игрок ещё не умирал
             if (data == null) {
                 player.sendMessage(
-                        Text.translatable("message.echocompass.no_death")
-                                .formatted(Formatting.YELLOW),
-                        true
-                );
-                return TypedActionResult.success(stack, false);
-            }
-
-            String savedDim = data.getString("dim");
-            String currentDim = serverWorld.getRegistryKey().getValue().toString();
-
-            // Смерть была в другом измерении
-            if (!savedDim.equals(currentDim)) {
-                player.sendMessage(
-                        Text.translatable("message.echocompass.other_dimension")
-                                .formatted(Formatting.RED),
+                        Text.translatable("message.echocompass.no_death").formatted(Formatting.YELLOW),
                         true
                 );
                 return TypedActionResult.success(stack, false);
@@ -60,16 +49,44 @@ public class EchoCompassItem extends Item {
             double x = data.getDouble("x");
             double y = data.getDouble("y");
             double z = data.getDouble("z");
+            String savedDim = data.getString("dim");
 
-            player.teleport(serverWorld, x, y, z, player.getYaw(), player.getPitch());
-            serverWorld.playSound(
-                    null, BlockPos.ofFloored(x, y, z),
+            Identifier dimId;
+            try {
+                dimId = new Identifier(savedDim);
+            } catch (Exception e) {
+                player.sendMessage(
+                        Text.translatable("message.echocompass.invalid_dimension").formatted(Formatting.RED),
+                        true
+                );
+                return TypedActionResult.success(stack, false);
+            }
+
+            RegistryKey<World> dimensionKey = RegistryKey.of(RegistryKeys.WORLD, dimId);
+            MinecraftServer server = player.getServer();
+            ServerWorld targetWorld = server != null ? server.getWorld(dimensionKey) : null;
+
+            if (targetWorld == null) {
+                player.sendMessage(
+                        Text.translatable("message.echocompass.invalid_dimension").formatted(Formatting.RED),
+                        true
+                );
+                return TypedActionResult.success(stack, false);
+            }
+
+            // Клампим Y под высоту целевого мира, чтобы не оказаться над потолком / под бедроком
+            int minY = targetWorld.getBottomY();
+            int maxY = targetWorld.getTopY() - 1;
+            double safeY = Math.max(minY, Math.min(maxY, y));
+
+            player.teleport(targetWorld, x, safeY, z, player.getYaw(), player.getPitch());
+            targetWorld.playSound(
+                    null, BlockPos.ofFloored(x, safeY, z),
                     SoundEvents.ENTITY_ENDERMAN_TELEPORT,
                     SoundCategory.PLAYERS, 1.0f, 1.0f
             );
             player.sendMessage(
-                    Text.translatable("message.echocompass.teleported")
-                            .formatted(Formatting.GREEN),
+                    Text.translatable("message.echocompass.teleported").formatted(Formatting.GREEN),
                     true
             );
         }
@@ -81,8 +98,7 @@ public class EchoCompassItem extends Item {
     public void appendTooltip(ItemStack stack, @Nullable World world,
                               List<Text> tooltip, TooltipContext context) {
         tooltip.add(
-                Text.translatable("item.echocompass.echo_compass.tooltip")
-                        .formatted(Formatting.GRAY)
+                Text.translatable("item.echocompass.echo_compass.tooltip").formatted(Formatting.GRAY)
         );
     }
 }
