@@ -12,13 +12,6 @@ import java.util.UUID;
 public class DeathDataState extends PersistentState {
     private final Map<UUID, NbtCompound> deaths = new HashMap<>();
 
-    public static final PersistentState.Type<DeathDataState> TYPE =
-            new PersistentState.Type<>(
-                    DeathDataState::new,
-                    DeathDataState::fromNbt,
-                    null
-            );
-
     public DeathDataState() {
     }
 
@@ -26,7 +19,11 @@ public class DeathDataState extends PersistentState {
     public static DeathDataState get(ServerWorld world) {
         ServerWorld overworld = world.getServer().getOverworld();
         return overworld.getPersistentStateManager()
-                .getOrCreate(TYPE, "echocompass_deaths");
+                .getOrCreate(
+                        DeathDataState::fromNbt,
+                        DeathDataState::new,
+                        "echocompass_deaths"
+                );
     }
 
     public void setDeath(UUID playerId, double x, double y, double z, String dimension) {
