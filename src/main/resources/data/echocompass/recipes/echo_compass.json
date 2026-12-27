@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "ECE",
+    " O "
+  ],
+  "key": {
+    "E": { "item": "minecraft:ender_pearl" },
+    "C": { "item": "minecraft:compass" },
+    "O": { "item": "minecraft:obsidian" }
+  },
+  "result": {
+    "item": "echocompass:echo_compass",
+    "count": 1
+  }
+}
