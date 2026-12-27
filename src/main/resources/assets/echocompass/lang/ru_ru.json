@@ -2,6 +2,6 @@
   "item.echocompass.echo_compass": "Эхо-компас",
   "item.echocompass.echo_compass.tooltip": "Помнит место вашей последней смерти",
   "message.echocompass.teleported": "Телепортация к месту последней смерти!",
-  "message.echocompass.other_dimension": "Место смерти находится в другом измерении.",
-  "message.echocompass.no_death": "Вы ещё не умирали."
+  "message.echocompass.no_death": "Вы ещё не умирали.",
+  "message.echocompass.invalid_dimension": "Не удалось найти измерение места смерти."
 }
